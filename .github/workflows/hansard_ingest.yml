@@ -19,6 +19,9 @@ concurrency:
 jobs:
   run:
     runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      actions: write # needed by the keepalive step below
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
@@ -51,3 +54,12 @@ jobs:
           AI_ENABLED: "true"
           AI_PROVIDER: "openai"
           OPENAI_MODEL: "gpt-4o-mini"
+
+      # GitHub auto-disables scheduled workflows after 60 days without repo
+      # commits. Re-enabling the workflow via the API resets that timer, so
+      # the daily ingest keeps running through quiet periods.
+      - name: Keep scheduled workflow enabled
+        if: always()
+        run: gh api -X PUT "repos/${{ github.repository }}/actions/workflows/hansard_ingest.yml/enable"
+        env:
+          GH_TOKEN: ${{ github.token }}
